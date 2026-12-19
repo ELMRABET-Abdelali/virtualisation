@@ -142,7 +142,11 @@ function showLesson(id, initial = false) {
   const lesson = lessons.find(item => item.id === id) || lessons[0];
   if (!lesson) return;
   currentId = lesson.id;
-  const rendered = renderMarkdown(lesson.text);
+  const firstHeading = lesson.text.match(/^\s*#\s+(.+)\r?\n/);
+  const body = firstHeading && slugify(firstHeading[1]) === slugify(lesson.title)
+    ? lesson.text.slice(firstHeading[0].length)
+    : lesson.text;
+  const rendered = renderMarkdown(body);
   article.innerHTML = `<div class="lesson-meta"><span class="chapter-number">${escapeHtml(lesson.id)}</span><span class="lesson-group">${escapeHtml(lesson.group)}</span><span class="lesson-state ${escapeHtml(lesson.state || "pending")}">${escapeHtml(lesson.status)}</span></div><h1>${escapeHtml(lesson.title)}</h1><p class="lesson-description">${escapeHtml(lesson.description)}</p><div class="markdown-body">${rendered.html}</div>`;
   crumb.textContent = lesson.title;
   renderToc(rendered.headings);
