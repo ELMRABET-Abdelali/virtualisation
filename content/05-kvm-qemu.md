@@ -1,10 +1,14 @@
 # TP 05 : Virtualisation Bas Niveau - KVM, QEMU & Nested Virt
 
-> **État de validation :** notes remaniées depuis les supports fournis. Les commandes qui modifient le système n'ont pas été exécutées sur le VM Akamai. Utilisez un environnement de laboratoire, vérifiez chaque cible et prévoyez une restauration avant toute modification.
+> **État de validation :** notes remaniées depuis les supports fournis. Les étapes de ce support ne sont pas toutes validées sur la VM Akamai. Voir le chapitre 12 pour les essais réellement exécutés. Utilisez un environnement de laboratoire, vérifiez chaque cible et prévoyez une restauration avant toute modification.
 
 
 > **Compatibilité avec le VM Akamai actuel :** le prévol ne trouve ni `vmx`/`svm` ni `/dev/kvm`. Ne lancez pas ces étapes KVM/Xen/TrueNAS dans ce VM. Elles demandent un hôte ou une offre compatible avec la virtualisation imbriquée.
 
+
+## Variante testée : QEMU sans KVM
+
+Le 19 décembre 2026, QEMU 8.2.2 a exécuté un mini programme x86 dans une machine émulée avec TCG. Aucun système invité complet n'a encore été installé. Voir le chapitre 12 pour reproduire ce test. Les étapes d'installation XCP-ng ci-dessous exigent toujours KVM.
 
 ## Le Scénario
 **Lundi matin chez WebCorp.**

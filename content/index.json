@@ -1,11 +1,21 @@
 [
   {
     "id": "00",
-    "title": "Prévol du VM Akamai",
-    "description": "Résultats réels des contrôles en lecture seule et décision sur KVM/Xen.",
+    "title": "Bilan du laboratoire Akamai",
+    "description": "Résultats réels : isolation, QEMU, KVM et accès HTTP.",
     "group": "Commencer ici",
     "file": "00-preflight.md",
-    "status": "Vérifié le 19 déc. 2026"
+    "status": "Vérifié",
+    "state": "verified"
+  },
+  {
+    "id": "12",
+    "title": "TP validés sur Akamai",
+    "description": "Les commandes testées, leurs sorties et le nettoyage.",
+    "group": "Commencer ici",
+    "file": "12-lab-verified.md",
+    "status": "Testé le 19 déc. 2026",
+    "state": "verified"
   },
   {
     "id": "01",
@@ -13,7 +23,8 @@
     "description": "Se repérer, gérer les fichiers et comprendre les permissions.",
     "group": "Fondations",
     "file": "01-linux-essentials.md",
-    "status": "Notes à valider"
+    "status": "À valider",
+    "state": "pending"
   },
   {
     "id": "02",
@@ -21,7 +32,8 @@
     "description": "SSH, SFTP et accès graphique avec des règles de sécurité claires.",
     "group": "Accès",
     "file": "02-remote-access.md",
-    "status": "Notes à valider"
+    "status": "HTTP testé",
+    "state": "partial"
   },
   {
     "id": "03",
@@ -29,7 +41,8 @@
     "description": "Comprendre les disques, partitions, systèmes de fichiers et montages.",
     "group": "Stockage",
     "file": "03-disks-and-partitions.md",
-    "status": "Notes à valider"
+    "status": "À valider",
+    "state": "pending"
   },
   {
     "id": "04",
@@ -37,15 +50,17 @@
     "description": "Étudier les niveaux RAID avec des disques de laboratoire jetables.",
     "group": "Stockage",
     "file": "04-raid-mdadm.md",
-    "status": "Notes à valider"
+    "status": "Prérequis vérifiés",
+    "state": "partial"
   },
   {
     "id": "05",
     "title": "KVM et QEMU",
-    "description": "Vérifier les prérequis de virtualisation avant de créer une VM.",
+    "description": "QEMU TCG validé ; KVM matériel non disponible sur cette VM.",
     "group": "Virtualisation",
     "file": "05-kvm-qemu.md",
-    "status": "Notes à valider"
+    "status": "TCG testé",
+    "state": "partial"
   },
   {
     "id": "06",
@@ -53,7 +68,8 @@
     "description": "Gérer les machines virtuelles avec virsh et libvirt.",
     "group": "Virtualisation",
     "file": "06-libvirt-virt-manager.md",
-    "status": "Notes à valider"
+    "status": "Non testé",
+    "state": "pending"
   },
   {
     "id": "07",
@@ -61,23 +77,26 @@
     "description": "Découvrir xe dans un hôte XCP-ng réellement pris en charge.",
     "group": "Virtualisation",
     "file": "07-xen-xe-commands.md",
-    "status": "Notes à valider"
+    "status": "Bloqué sur cette VM",
+    "state": "blocked"
   },
   {
     "id": "08",
-    "title": "Conteneurs LXC",
-    "description": "Créer et gérer des conteneurs Linux isolés.",
+    "title": "Conteneurs LXC et LXD",
+    "description": "LXD Ubuntu 24.04 réellement testé ; LXC classique à valider.",
     "group": "Conteneurs",
     "file": "08-lxc-containers.md",
-    "status": "Notes à valider"
+    "status": "LXD testé",
+    "state": "partial"
   },
   {
     "id": "09",
     "title": "Partages NFS",
-    "description": "Partager des fichiers entre des machines d'un réseau privé.",
+    "description": "Partager des fichiers entre des machines d’un réseau privé.",
     "group": "Réseau & stockage",
     "file": "09-nfs-shares.md",
-    "status": "Notes à valider"
+    "status": "Prérequis vérifiés",
+    "state": "partial"
   },
   {
     "id": "10",
@@ -85,7 +104,8 @@
     "description": "Préparer une appliance NAS avec stockage de laboratoire.",
     "group": "Réseau & stockage",
     "file": "10-truenas-kvm.md",
-    "status": "Notes à valider"
+    "status": "KVM bloqué",
+    "state": "blocked"
   },
   {
     "id": "11",
@@ -93,6 +113,7 @@
     "description": "Explorer les nœuds, déploiements et services Kubernetes.",
     "group": "Conteneurs",
     "file": "11-k3s-kubernetes.md",
-    "status": "Notes à valider"
+    "status": "À valider",
+    "state": "pending"
   }
 ]

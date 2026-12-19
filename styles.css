@@ -3,3 +3,43 @@
 @media(max-width:1120px){.lesson-layout{grid-template-columns:minmax(0,1fr) 180px;gap:18px}.hero{padding:35px 32px}.hero-visual{width:35%}.server-stack{right:55px}.label-linux{right:16px}.label-kvm{right:34px}}
 @media(max-width:850px){.sidebar{transform:translateX(-101%);transition:transform .22s ease;box-shadow:18px 0 48px rgba(10,30,49,.18)}.sidebar.open{transform:translateX(0)}.page-column{margin-left:0}.menu-toggle{display:block}.topbar{justify-content:flex-start;gap:16px;padding:0 18px}.topbar-right{margin-left:auto}.mobile-scrim.visible{position:fixed;display:block;inset:0;z-index:25;border:0;background:rgba(7,18,30,.42)}main{padding:0 20px}.hero{min-height:300px}.lesson-layout{grid-template-columns:1fr}.article-rail{position:static;grid-template-columns:1fr 1fr}.article-rail .rail-card:first-child{grid-row:span 2}.site-footer{flex-wrap:wrap}}
 @media(max-width:600px){body{font-size:14px}.topbar{height:54px;padding:0 13px}.breadcrumbs{font-size:8px;gap:6px}.topbar-right{gap:9px}.status-pill{padding:5px 7px;font-size:9px}.github-link{display:none}main{padding:0 12px}.hero{min-height:345px;margin:14px 0;padding:28px 22px}.hero h1{font-size:36px}.hero-copy>p{max-width:340px;font-size:12px}.hero-actions{align-items:flex-start;flex-direction:column;gap:9px}.hero-visual{top:auto;right:0;bottom:0;width:100%;height:137px;opacity:.62}.orbit-one{width:230px;height:120px;right:12px;top:0}.orbit-two{width:180px;height:170px;right:38px;top:-22px}.server-stack{top:4px;right:76px;width:106px;height:120px;padding:12px;grid-template-columns:8px 1fr;gap:6px}.server-line{height:4px}.float-label{font-size:7px;padding:4px 6px}.label-linux{top:8px;right:20px}.label-shell{top:53px;right:9px}.label-kvm{bottom:14px;right:29px}.lab-notice{gap:9px;padding:12px}.notice-link{display:none}.lesson-layout{gap:12px}.lesson-article{padding:23px 17px}.lesson-article h1{font-size:25px}.lesson-article h2{font-size:19px}.lesson-description{font-size:12px}.article-rail{grid-template-columns:1fr}.article-rail .rail-card:first-child{grid-row:auto}.site-footer{padding:18px 2px;display:grid}.code-content{font-size:10px;padding:13px}.hero-note{font-size:9px}}
+
+/* Reading and validation improvements */
+.sidebar {width: 292px}
+.page-column {margin-left:292px}
+.sidebar-intro {padding:16px 9px 12px}
+.sidebar-intro p {font-size:13px}
+.nav-item {font-size:13px;min-height:43px}
+.nav-group-title {font-size:10px}
+.nav-status {flex-shrink:0;width:8px;height:8px}
+.nav-status.partial {background:#e8b767}
+.nav-status.blocked {background:#ef8585}
+.nav-status.verified {background:#4dd0a7}
+.lesson-state.partial {background:#fff1d8;color:#805113}
+.lesson-state.blocked {background:#ffe7e7;color:#9b3030}
+.lesson-article .markdown-body {font-size:15px;line-height:1.7}
+.lesson-article .markdown-body p {font-size:15px;line-height:1.75}
+.lesson-article .markdown-body li {font-size:15px}
+.lesson-article .markdown-body td,.lesson-article .markdown-body th {font-size:13px}
+.lesson-article .markdown-body h2 {font-size:23px}
+.lesson-article .markdown-body h3 {font-size:18px}
+.lesson-article .code-risk-note {color:#ffda9e;font-size:12px;line-height:1.5}
+.code-content {font-size:13px;line-height:1.7}
+.copy-button,.blocked-copy {height:27px;font-size:12px}
+.toc a {font-size:12px;line-height:1.45}
+.toc a.toc-h3 {font-size:11px}
+.article-rail {max-height:calc(100vh - 95px);overflow:auto}
+.lab-status-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.lab-status-card {display:grid;text-align:left;gap:4px;background:white;border:1px solid #d9e9e2;border-radius:12px;padding:14px;cursor:pointer;color:var(--ink);font:inherit}
+.lab-status-card:hover{border-color:#259b7d}
+.lab-status-card span{font-size:11px;font-weight:750;color:#5d7287}
+.lab-status-card strong{font-size:15px;color:#187c60}
+.lab-status-card small{font-size:11px;color:#6b7d8f}
+.lab-status-card.bad{border-color:#eed5d5}
+.lab-status-card.bad strong{color:#a34444}
+.lab-notice strong{font-size:14px}
+.lab-notice p{font-size:13px}
+.notice-link{font-size:12px}
+@media (max-width:1050px){.sidebar{width:260px}.page-column{margin-left:260px}.lab-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:850px){.page-column{margin-left:0}.sidebar{width:min(292px,85vw)}.article-rail{max-height:none;overflow:visible}.lesson-article .markdown-body{font-size:14px}}
+@media (max-width:420px){.lab-status-card{padding:10px}.lab-status-card strong{font-size:13px}.code-content{font-size:12px}}

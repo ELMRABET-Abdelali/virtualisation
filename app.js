@@ -17,6 +17,8 @@ const protectedPatterns = [
   /\bvirsh\s+(?:destroy|undefine|start|shutdown|reboot|reset|attach|detach|edit|autostart|snapshot-create)\b/i,
   /\bxe\s+(?:sr-create|vm-install|vm-start|vm-shutdown|vm-destroy|vm-uninstall|vif-create|vbd-create|vbd-destroy)\b/i,
   /\blxc-(?:create|start|stop|destroy|snapshot)\b/i,
+  /\blxc\s+(?:delete|stop|launch|init|storage\s+(?:create|delete)|network\s+(?:create|delete|attach))\b/i,
+  /\b(?:snap\s+install|http\.server.*--bind 0\.0\.0\.0)\b/i,
   /\b(?:iptables|nft)\b/i,
   /\bufw\s+(?:allow|delete|reset)\b/i,
   /curl\b[\s\S]*\|\s*(?:sh|bash)/i,
@@ -62,16 +64,17 @@ function renderMarkdown(markdown) {
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
-    if (line.startsWith("```")) {
-      const language = line.slice(3).trim() || "text";
+    if (/^\s*```/.test(line)) {
+      const language = line.trim().slice(3).trim() || "text";
       const block = [];
       i++;
-      while (i < lines.length && !lines[i].startsWith("```")) block.push(lines[i++]);
+      while (i < lines.length && !/^\s*```/.test(lines[i])) block.push(lines[i++]);
       if (i < lines.length) i++;
-      const code = block.join("\n");
+      const indent = line.length - line.trimStart().length;
+      const code = block.map(row => row.startsWith(" ".repeat(indent)) ? row.slice(indent) : row).join("\n");
       const protectedBlock = protectedPatterns.some(pattern => pattern.test(code));
       const action = protectedBlock
-        ? '<button class="blocked-copy" type="button" disabled aria-label="Copie désactivée pour ce bloc">À vérifier</button>'
+        ? '<button class="blocked-copy" type="button" disabled aria-label="Copie désactivée pour ce bloc" title="Commande à examiner avant exécution">À vérifier</button>'
         : '<button class="copy-button" type="button" data-copy aria-label="Copier la commande">Copier</button>';
       html.push(`<div class="code-block"><div class="code-toolbar"><span class="code-lang">${escapeHtml(language)}</span>${action}</div><pre class="code-content"><code>${escapeHtml(code)}</code></pre>${protectedBlock ? '<p class="code-risk-note">Bloc protégé : il peut modifier des disques, des services, le réseau ou contenir un secret. Vérifiez-le manuellement dans un environnement isolé avant toute utilisation.</p>' : ""}</div>`);
       continue;
@@ -80,7 +83,8 @@ function renderMarkdown(markdown) {
     if (heading) {
       const level = heading[1].length;
       const title = heading[2].replace(/\s+#+\s*$/, "");
-      const id = slugify(title);
+      const baseId = slugify(title) || "section";
+      const id = headings.some(h => h.id === baseId) ? baseId + "-" + headings.length : baseId;
       headings.push({ level, title, id });
       html.push(`<h${level} id="${id}" class="subsection">${inlineMarkdown(title)}</h${level}>`);
       i++; continue;
@@ -116,7 +120,7 @@ function renderMarkdown(markdown) {
     }
     const paragraph = [line.trim()];
     i++;
-    while (i < lines.length && lines[i].trim() && !lines[i].startsWith("```") && !/^(#{1,6})\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s+/.test(lines[i])) paragraph.push(lines[i++].trim());
+    while (i < lines.length && lines[i].trim() && !/^\s*```/.test(lines[i]) && !/^(#{1,6})\s/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s+/.test(lines[i])) paragraph.push(lines[i++].trim());
     html.push(`<p>${inlineMarkdown(paragraph.join(" "))}</p>`);
   }
   return { html: html.join("\n"), headings };
@@ -126,7 +130,7 @@ function renderNav(filter = "") {
   const needle = filter.trim().toLocaleLowerCase("fr");
   const shown = lessons.filter(lesson => !needle || `${lesson.id} ${lesson.title} ${lesson.description} ${lesson.group} ${lesson.text}`.toLocaleLowerCase("fr").includes(needle));
   const groups = [...new Set(shown.map(lesson => lesson.group))];
-  nav.innerHTML = groups.map(group => `<section class="nav-group"><div class="nav-group-title">${escapeHtml(group)}</div>${shown.filter(lesson => lesson.group === group).map(lesson => `<a class="nav-item ${lesson.id === currentId ? "active" : ""}" href="?lesson=${encodeURIComponent(lesson.id)}" data-lesson="${escapeHtml(lesson.id)}"><span class="nav-number">${escapeHtml(lesson.id)}</span><span class="nav-title">${escapeHtml(lesson.title)}</span><span class="nav-status ${lesson.id === "00" ? "verified" : ""}" aria-label="${lesson.id === "00" ? "Vérifié" : "À valider"}"></span></a>`).join("")}</section>`).join("") || '<div class="no-results">Aucun chapitre trouvé.</div>';
+  nav.innerHTML = groups.map(group => `<section class="nav-group"><div class="nav-group-title">${escapeHtml(group)}</div>${shown.filter(lesson => lesson.group === group).map(lesson => `<a class="nav-item ${lesson.id === currentId ? "active" : ""}" href="?lesson=${encodeURIComponent(lesson.id)}" data-lesson="${escapeHtml(lesson.id)}"><span class="nav-number">${escapeHtml(lesson.id)}</span><span class="nav-title">${escapeHtml(lesson.title)}</span><span class="nav-status ${escapeHtml(lesson.state || "pending")}" title="${escapeHtml(lesson.status)}" aria-label="${escapeHtml(lesson.status)}"></span></a>`).join("")}</section>`).join("") || '<div class="no-results">Aucun chapitre trouvé.</div>';
 }
 
 function renderToc(headings) {
@@ -134,12 +138,12 @@ function renderToc(headings) {
   toc.innerHTML = useful.length ? useful.map(item => `<a class="toc-h${item.level}" href="#${item.id}">${inlineMarkdown(item.title)}</a>`).join("") : '<span class="toc-empty">Aucune section disponible.</span>';
 }
 
-function showLesson(id) {
+function showLesson(id, initial = false) {
   const lesson = lessons.find(item => item.id === id) || lessons[0];
   if (!lesson) return;
   currentId = lesson.id;
   const rendered = renderMarkdown(lesson.text);
-  article.innerHTML = `<div class="lesson-meta"><span class="chapter-number">${escapeHtml(lesson.id)}</span><span class="lesson-group">${escapeHtml(lesson.group)}</span><span class="lesson-state ${lesson.id === "00" ? "verified" : ""}">${escapeHtml(lesson.status)}</span></div><h1>${escapeHtml(lesson.title)}</h1><p class="lesson-description">${escapeHtml(lesson.description)}</p><div class="markdown-body">${rendered.html}</div>`;
+  article.innerHTML = `<div class="lesson-meta"><span class="chapter-number">${escapeHtml(lesson.id)}</span><span class="lesson-group">${escapeHtml(lesson.group)}</span><span class="lesson-state ${escapeHtml(lesson.state || "pending")}">${escapeHtml(lesson.status)}</span></div><h1>${escapeHtml(lesson.title)}</h1><p class="lesson-description">${escapeHtml(lesson.description)}</p><div class="markdown-body">${rendered.html}</div>`;
   crumb.textContent = lesson.title;
   renderToc(rendered.headings);
   renderNav(search.value);
@@ -150,7 +154,11 @@ function showLesson(id) {
     catch { button.textContent = "Copie indisponible"; setTimeout(() => button.textContent = "Copier", 1800); }
   }));
   article.focus({ preventScroll: true });
-  document.querySelector("#lesson-content").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (initial && location.hash) {
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({block:"start"});
+  } else if (!initial || lesson.id !== "00") {
+    document.querySelector("#lesson-content").scrollIntoView({ behavior: initial ? "instant" : "smooth", block: "start" });
+  }
   closeMenu();
 }
 
@@ -168,7 +176,7 @@ async function init() {
     }));
     renderNav();
     const requested = new URLSearchParams(location.search).get("lesson") || "00";
-    showLesson(requested);
+    showLesson(requested, true);
   } catch (error) {
     article.innerHTML = '<div class="empty-state"><strong>Les guides ne se chargent pas.</strong><p>Ouvrez le dépôt GitHub pour consulter les fichiers Markdown.</p></div>';
     nav.innerHTML = '<div class="no-results">Contenu indisponible.</div>';

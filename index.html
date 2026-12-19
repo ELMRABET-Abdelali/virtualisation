@@ -31,7 +31,7 @@
           <p class="nav-loading">Chargement des chapitres…</p>
         </nav>
         <div class="sidebar-bottom">
-          <span class="live-dot"></span><span>Notes publiques • prévol réel</span>
+          <span class="live-dot"></span><span>Résultats publics • essais réels</span>
           <a href="https://github.com/ELMRABET-Abdelali/virtualisation" target="_blank" rel="noopener noreferrer">Ouvrir le dépôt GitHub ↗</a>
         </div>
       </aside>
@@ -39,8 +39,8 @@
       <div class="page-column">
         <header class="topbar">
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
-          <div class="breadcrumbs"><span>LABORATOIRE</span><span class="crumb-separator">/</span><span id="crumb-current">Prévol du VM</span></div>
-          <div class="topbar-right"><span class="status-pill"><span class="status-dot"></span>Prévol réalisé</span><a class="github-link" href="https://github.com/ELMRABET-Abdelali/virtualisation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
+          <div class="breadcrumbs"><span>LABORATOIRE</span><span class="crumb-separator">/</span><span id="crumb-current">Bilan du laboratoire</span></div>
+          <div class="topbar-right"><span class="status-pill"><span class="status-dot"></span>Essais réalisés</span><a class="github-link" href="https://github.com/ELMRABET-Abdelali/virtualisation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
         </header>
 
         <main id="article" tabindex="-1">
@@ -49,7 +49,7 @@
               <span class="eyebrow">UN LABORATOIRE CLAIR, ÉTAPE PAR ÉTAPE</span>
               <h1 id="hero-title">Comprendre.<br><em>Tester. Maîtriser.</em></h1>
               <p>Des guides Linux et infrastructure réorganisés pour apprendre sur un environnement de test, avec des commandes faciles à copier et les risques signalés.</p>
-              <div class="hero-actions"><a href="#lesson-content" class="primary-button" id="start-button">Commencer le parcours <span aria-hidden="true">→</span></a><span class="hero-note">12 chapitres · français · commandes copiables</span></div>
+              <div class="hero-actions"><a href="#lesson-content" class="primary-button" id="start-button">Commencer le parcours <span aria-hidden="true">→</span></a><span class="hero-note">13 chapitres · français · commandes copiables</span></div>
             </div>
             <div class="hero-visual" aria-hidden="true">
               <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
@@ -58,10 +58,16 @@
             </div>
           </section>
 
+          <section class="lab-status-grid" aria-label="Résultats du laboratoire">
+            <button class="lab-status-card good" type="button" data-open-lesson="12"><span>LXD / LXC</span><strong>Conteneur démarré</strong><small>Ubuntu 24.04.5 • validé</small></button>
+            <button class="lab-status-card good" type="button" data-open-lesson="12"><span>QEMU TCG</span><strong>Émulation réussie</strong><small>Amorçage x86 • validé</small></button>
+            <button class="lab-status-card bad" type="button" data-open-lesson="05"><span>KVM</span><strong>Non disponible</strong><small>Pas de /dev/kvm</small></button>
+            <button class="lab-status-card good" type="button" data-open-lesson="12"><span>HTTP</span><strong>Accès vérifié</strong><small>Chrome • test temporaire</small></button>
+          </section>
           <section class="lab-notice" aria-label="État du laboratoire">
             <div class="notice-icon" aria-hidden="true">i</div>
-            <div><strong>Le prévol a été exécuté sur la VM Akamai.</strong><p>Ubuntu 24.04.5 est disponible, mais cette instance n'expose pas la virtualisation imbriquée. Les TP KVM/Xen sont bloqués sur cette machine pour le moment. Aucun paquet ni réglage n'a été modifié.</p></div>
-            <button type="button" class="notice-link" data-open-lesson="00">Voir le rapport →</button>
+            <div><strong>Essais effectués le 19 décembre 2026 sur Akamai.</strong><p>LXD et QEMU TCG fonctionnent sur Ubuntu 24.04.5. Les exercices KVM/Xen restent bloqués ; RAID, NFS, TrueNAS et K3s seront validés séparément. Les résultats ne sont pas des mesures en direct.</p></div>
+            <button type="button" class="notice-link" data-open-lesson="12">Voir les essais →</button>
           </section>
 
           <section class="lesson-layout" id="lesson-content">

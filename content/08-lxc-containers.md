@@ -1,7 +1,11 @@
 # TP 08 : Conteneurisation Légère - LXC sur Ubuntu
 
-> **État de validation :** notes remaniées depuis les supports fournis. Les commandes qui modifient le système n'ont pas été exécutées sur le VM Akamai. Utilisez un environnement de laboratoire, vérifiez chaque cible et prévoyez une restauration avant toute modification.
+> **État de validation :** notes remaniées depuis les supports fournis. Les étapes de ce support ne sont pas toutes validées sur la VM Akamai. Voir le chapitre 12 pour les essais réellement exécutés. Utilisez un environnement de laboratoire, vérifiez chaque cible et prévoyez une restauration avant toute modification.
 
+
+## Variante LXD testée sur Ubuntu 24.04
+
+Le conteneur lab-tp a été créé avec LXD 5.21.11, qui utilise LXC. Attention : les commandes LXD (lxc launch, lxc exec) diffèrent des commandes LXC classiques (lxc-create, lxc-attach). Voir le chapitre 12 pour le parcours LXD testé sans réseau.
 
 ## Le Scénario
 **Jeudi matin chez WebCorp.**

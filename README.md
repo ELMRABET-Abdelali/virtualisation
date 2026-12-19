@@ -7,13 +7,13 @@ Guides de laboratoire en français pour Linux, accès distant, stockage, KVM, Xe
 
 ## État du laboratoire
 
-Le 19 décembre 2026, nous avons inspecté en lecture seule la VM Akamai ouverte dans Weblish. Elle exécute Ubuntu 24.04.5 LTS, mais n'expose ni les indicateurs de virtualisation CPU ni `/dev/kvm`. `virsh` et `xe` ne sont pas installés. Aucun paquet ni réglage n'a été modifié.
+Le 19 décembre 2026, nous avons inspecté en lecture seule la VM Akamai ouverte dans Weblish. Elle exécute Ubuntu 24.04.5 LTS, mais n'expose ni les indicateurs de virtualisation CPU ni `/dev/kvm`. `virsh` et `xe` ne sont pas installés. Lors d'une deuxième session, LXD 5.21.11 et QEMU 8.2.2 ont été installés. Un conteneur Ubuntu a démarré, un secteur de démarrage x86 a été exécuté avec TCG, et une page HTTP temporaire a été vérifiée depuis Chrome. Voir le chapitre 12 pour les commandes et résultats.
 
 **Conséquence :** cette instance ne peut pas actuellement héberger un environnement KVM imbriqué avec accélération matérielle, et ne convient pas à l'installation de Xen comme hyperviseur hôte. Les chapitres concernés sont documentés mais ne sont pas présentés comme testés sur cette VM.
 
 ## Parcours
 
-Les 11 supports transmis ont été repris et organisés dans `content/`. Le chapitre 00 consigne les résultats de prévol. L'interface offre un menu latéral, une recherche, des ancres par section et un bouton de copie pour les blocs de commandes jugés sûrs.
+Les 11 supports transmis ont été repris et organisés dans `content/`. Le chapitre 00 consigne les résultats du laboratoire ; le chapitre 12 contient les commandes validées. L'interface offre un menu latéral, une recherche, des ancres par section et un bouton de copie pour les blocs de commandes jugés sûrs.
 
 Les commandes qui peuvent modifier des disques, le réseau, des services sensibles ou transmettre des secrets n'ont pas de bouton de copie. Cela ne remplace pas une revue humaine : ne lancez pas les TP sur un serveur de production.
 
