@@ -1,0 +1,98 @@
+[
+  {
+    "id": "00",
+    "title": "Prévol du VM Akamai",
+    "description": "Résultats réels des contrôles en lecture seule et décision sur KVM/Xen.",
+    "group": "Commencer ici",
+    "file": "00-preflight.md",
+    "status": "Vérifié le 19 déc. 2026"
+  },
+  {
+    "id": "01",
+    "title": "Linux : les commandes essentielles",
+    "description": "Se repérer, gérer les fichiers et comprendre les permissions.",
+    "group": "Fondations",
+    "file": "01-linux-essentials.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "02",
+    "title": "Accès distant et sécurité",
+    "description": "SSH, SFTP et accès graphique avec des règles de sécurité claires.",
+    "group": "Accès",
+    "file": "02-remote-access.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "03",
+    "title": "Disques et partitions",
+    "description": "Comprendre les disques, partitions, systèmes de fichiers et montages.",
+    "group": "Stockage",
+    "file": "03-disks-and-partitions.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "04",
+    "title": "RAID avec mdadm",
+    "description": "Étudier les niveaux RAID avec des disques de laboratoire jetables.",
+    "group": "Stockage",
+    "file": "04-raid-mdadm.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "05",
+    "title": "KVM et QEMU",
+    "description": "Vérifier les prérequis de virtualisation avant de créer une VM.",
+    "group": "Virtualisation",
+    "file": "05-kvm-qemu.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "06",
+    "title": "Libvirt et virt-manager",
+    "description": "Gérer les machines virtuelles avec virsh et libvirt.",
+    "group": "Virtualisation",
+    "file": "06-libvirt-virt-manager.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "07",
+    "title": "Xen et la commande xe",
+    "description": "Découvrir xe dans un hôte XCP-ng réellement pris en charge.",
+    "group": "Virtualisation",
+    "file": "07-xen-xe-commands.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "08",
+    "title": "Conteneurs LXC",
+    "description": "Créer et gérer des conteneurs Linux isolés.",
+    "group": "Conteneurs",
+    "file": "08-lxc-containers.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "09",
+    "title": "Partages NFS",
+    "description": "Partager des fichiers entre des machines d'un réseau privé.",
+    "group": "Réseau & stockage",
+    "file": "09-nfs-shares.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "10",
+    "title": "TrueNAS dans une VM KVM",
+    "description": "Préparer une appliance NAS avec stockage de laboratoire.",
+    "group": "Réseau & stockage",
+    "file": "10-truenas-kvm.md",
+    "status": "Notes à valider"
+  },
+  {
+    "id": "11",
+    "title": "Kubernetes léger avec K3s",
+    "description": "Explorer les nœuds, déploiements et services Kubernetes.",
+    "group": "Conteneurs",
+    "file": "11-k3s-kubernetes.md",
+    "status": "Notes à valider"
+  }
+]
