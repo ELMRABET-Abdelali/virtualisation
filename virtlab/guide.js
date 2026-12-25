@@ -11,23 +11,6 @@ const compose=t=>cmd("sudo sh -c 'cd /opt/buildapps && docker compose "+t+"'")
 const problem=t=>note('<b>En cas d’écart</b>　'+t)
 const check=(title,body,mono)=>result(title,body,mono)
 const sequence=rows=>rows.map(([title,desc,body],i)=>action(i+1,title,desc,body||'')).join('')
-function task(body,refs,rows){
- return '<div class="task-main">'+body+'</div>'+fold('Fichiers de cette étape',filePanel(refs))+fold('Détail des commandes et paramètres',explain(rows))
-}
-function renderIntro(){
- return architecture()+panel('Ordre de déploiement',explain([
- ['01','Préparer le réseau et les accès','Les deux machines reçoivent une adresse publique pour SSH et une adresse privée pour leurs échanges. Les scripts sont copiés sur les deux systèmes.'],
- ['02','Construire le stockage sur Debian','Le RAID 1 regroupe les deux volumes. Le système de fichiers ext4 est monté dans /srv/buildapps. NFS rend deux sous-dossiers accessibles à Ubuntu.'],
- ['03','Installer les services sur Ubuntu','Docker Compose démarre les applications, leurs bases de données et le proxy. Le partage de documents doit être accessible avant le démarrage.'],
- ['04','Publier et tester','Les six noms DNS pointent sur Ubuntu. Le proxy reçoit les requêtes HTTPS et les distribue aux services internes. On valide ensuite les accès et la persistance des fichiers.']
- ]))+panel('Périmètre des essais',note('Le déploiement Akamai a été vérifié avec Cloudflare Origin CA et le DNS proxifié. La procédure réutilisable utilise le mode DNS uniquement et Let’s Encrypt. Cette variante reste à valider sur une installation complète.')+note('Sur une infrastructure déjà installée, utilisez les contrôles de chaque étape. Les commandes de création du RAID et de publication du certificat concernent une nouvelle installation.'))+
- '<div class="config">'+parameters()+'</div>'+fold('Accès direct aux commandes automatisées',warning('Réservé aux VM neuves après vérification des volumes à l’étape 4. Le premier script peut formater les disques sélectionnés.')+express())
-}
-function renderNetwork(){
- return action('1','Créer le réseau privé dans Akamai Cloud Manager','Choisir une région proposant VPC et Block Storage. Créer le VPC puis un sous-réseau, par exemple 10.20.0.0/24. Associer les deux VM à ce même sous-réseau.',note('Le VPC isole les échanges entre les serveurs. Les adresses privées servent au stockage. L’adresse publique de VM 1 recevra aussi les requêtes web.'))+
- '<div class="section-label">2 · Provisionner les serveurs et les volumes</div>'+renderVMs().replace('Réseau et pare-feu','3 · Appliquer les règles de pare-feu').replace('Vos paramètres','4 · Reporter les valeurs de la console').replace('Résultat attendu','Contrôle dans Akamai')+
- note('Dans la console, comparez les IP à celles du formulaire. Vérifiez aussi les règles locales des deux systèmes. Le port 2049 de Debian doit accepter uniquement l’adresse privée d’Ubuntu. Les VM doivent pouvoir télécharger les paquets et les images.')
-}
 function renderGithub(){
  return sequence([
  ['Ouvrir deux sessions SSH','Depuis votre poste, ouvrez deux terminaux distincts. Le compte est placé avant @ et l’adresse publique après. Lors de la première connexion, comparez l’empreinte du serveur à celle fournie par la console.',
@@ -50,7 +33,7 @@ function renderStorage(){
  warning('Écartez le disque contenant /, toute partition, tout volume déjà utilisé et tout alias du même disque. La taille seule ne suffit pas. Sur un NAS installé, passez directement aux contrôles 5 et 6.')],
  ['Sélectionner les deux volumes vierges','Copiez les deux chemins complets sous /dev/disk/by-id/. La troisième valeur est l’adresse privée du client Ubuntu autorisé à utiliser NFS.',
  '<div class="config-fields">'+field('volumeA','Volume A','Premier disque de données')+field('volumeB','Volume B','Second disque de données')+'</div><button class="secondary" data-refresh>Actualiser la commande</button>'+note('Client NFS autorisé　<b>'+pv('computePrivate')+'</b>　<button data-goto="vms">Vérifier les adresses</button>')],
- ['Installer le NAS à la main','Sur deux disques neufs, suivre les commandes dans l’ordre. Pour déléguer toute cette partie au script, passer à l’opération 4.',fold('Procédure manuelle · Debian, RAID 1, montage, NFS et Samba',manualStorage())],
+ ['Installer le NAS à la main','Sur deux disques neufs, exécutez les blocs dans l’ordre, y compris les commandes repliées. Pour utiliser le script, passez à l’opération 4.',manualStorage()],
  ['Alternative · automatiser toute l’installation','Uniquement si vous avez sauté la procédure manuelle. install-storage.sh transmet les deux disques et l’IP privée d’Ubuntu à scripts/storage.sh.',
  warning('Le formatage détruit les données. Confirmez CREATE-EMPTY-RAID uniquement si les deux volumes sont neufs et identifiés. REUSE-RAID concerne exclusivement le même miroir existant déjà vérifié.')+
  command('cd ~/virtualisation/cloud-lab &&\n'+storageCmd(),'VM 2 · installation',storageValid())+source('install-storage.sh',8,16,'Le script installe mdadm, NFS et Samba, affiche les disques, demande confirmation et appelle scripts/storage.sh.',[10,13,14])],
@@ -66,7 +49,7 @@ function renderCompute(){
  command('ping -c 3 '+shellquote(config.storagePrivate),'VM 1 · réseau privé',privateIP(config.storagePrivate))+
  command("timeout 5 bash -c 'true > /dev/tcp/"+(privateIP(config.storagePrivate)?config.storagePrivate:'IP_NAS')+"/2049' && echo 'Port NFS accessible'","VM 1 · TCP 2049",privateIP(config.storagePrivate))+
  problem('Si le test TCP expire, vérifiez l’adresse, le VPC et le pare-feu. Si la connexion est refusée, vérifiez nfs-server sur Debian.')],
- ['Installer Docker et déployer à la main','Les commandes suivent le script du kit, de l’installation du moteur jusqu’aux comptes. Si vous les exécutez, ignorez ensuite la commande automatique.',fold('Procédure manuelle · Docker, .env, YAML et démarrage',manualCompute())],
+ ['Installer Docker et déployer à la main','Les commandes suivent le script du kit, de l’installation du moteur jusqu’aux comptes. Si vous les exécutez, ignorez ensuite la commande automatique.',manualCompute()],
  ['Identifier les fichiers installés sur Ubuntu','Le dépôt est le dossier source. Le script crée une copie de travail protégée sous /opt/buildapps. Les contrôles et les modifications du système actif se font dans cette copie.',
  table(['Source ou outil','Effet sur VM 1'],[['scripts/compute.sh','Ajoute le dépôt Docker signé, installe nfs-common, Docker Engine et le module Compose, puis active le service.'],['stacks/compose.yaml','Copié dans /opt/buildapps/compose.yaml. Décrit les dix services.'],['install-compute.sh','Crée .env avec LAB_DOMAIN, NAS_IP, les profils drive et desktop et les secrets des bases.'],['desktop/Dockerfile','Construit le conteneur Ubuntu avec XFCE et le serveur de bureau distant.'],['routes.json','Copié dans /opt/buildapps pour préparer le proxy.']])+
  source('scripts/compute.sh',1,21,'apt-get installe les paquets. systemctl enable --now lance Docker et le rend persistant au redémarrage.',[6,18,19,20])+
@@ -105,47 +88,52 @@ function renderDNS(){
  source('scripts/proxy-check.py',60,75,'Le script utilise l’interface locale du proxy pour configurer les destinations lors de l’installation Ubuntu.')],
  ['Configurer le reverse proxy','La configuration se déroule en deux temps. Compose démarre Nginx Proxy Manager, puis son API enregistre les six destinations.',proxyDetails()],
  ['Publier avec Let’s Encrypt','Pour la variante DNS uniquement, vérifiez que les ports 80 et 443 sont accessibles sur VM 1. Certbot réserve temporairement le port 80 pour prouver le contrôle des six noms. Le script accepte les conditions de Let’s Encrypt et peut interrompre brièvement le proxy.',
- command(httpsCmd(),'VM 1 · publication',ready&&validEmail(config.email)&&config.email!==defaults.email)+source('publish-https.sh',5,20,'Le script vérifie les comptes, obtient le certificat puis transmet les fichiers à tls.py. Prévoyez le renouvellement avant expiration.',[7,15,18,20])+note('scripts/tls.py associe le certificat aux six hôtes et active les ports publics via compose.override.yaml. La clé privée reste sur le serveur.')],
+ command(httpsCmd(),'VM 1 · publication',ready&&validEmail(config.email)&&config.email!==defaults.email)+source('publish-https.sh',5,20,'Le script vérifie les comptes, obtient le certificat puis transmet les fichiers à tls.py. Prévoyez le renouvellement avant expiration.',[7,15,18,20])+note('scripts/tls.py associe le certificat aux six hôtes et active les ports publics via compose.override.yaml. La clé privée reste sur le serveur.')+source('scripts/tls.py',34,41,'Le script écrit le fichier de surcharge, publie 80 et 443 puis teste chaque route.',[35,36,41])],
  ['Tester HTTPS depuis le poste local','curl contrôle le certificat et affiche les en-têtes de réponse. Ne désactivez pas la vérification TLS.',command('curl -I '+shellquote('https://drive.'+config.domain),'Poste local',ready)+check('Réponse attendue','Une réponse HTTP 200 ou une redirection vers la connexion confirme que le serveur a répondu en HTTPS.')+problem('Nom introuvable, vérifiez le DNS. Certificat incorrect, contrôlez les noms couverts. Erreur 502, vérifiez la destination du proxy et le conteneur concerné.')]
  ])
 }
 
-function modifications(){
- return panel('Distinguer la source de la configuration active',table(['Modification','Dans le dépôt','Sur la VM'],[
- ['Services et volumes','stacks/compose.yaml','/opt/buildapps/compose.yaml'],
- ['Routage','routes.json','/opt/buildapps/routes.json et interface Nginx Proxy Manager'],
- ['Page de test','website.html','/opt/buildapps/website.html'],
- ['Partages Debian','scripts/storage.sh','/etc/exports.d/buildapps.exports et /etc/samba/smb.conf']])+
- note('Modifier le dépôt ne met pas à jour la VM. Une nouvelle exécution de l’installation peut remplacer les fichiers copiés. Conservez vos adaptations dans votre copie du projet.'))+
- panel('Exemple pratique · modifier le service website',note('Dans le YAML, le chemin à gauche pointe sur Ubuntu. Le chemin à droite est celui que Nginx lit dans le conteneur. Le suffixe ro réserve la modification à l’hôte.')+codeRows('stacks/compose.yaml',20,24,[24])+
- note('Sur le laboratoire de test, sauvegardez le fichier avant édition. Si la sauvegarde existe déjà, conservez-la et choisissez un autre nom. Avec nano, modifiez le titre HTML, puis enregistrez avec Ctrl + O, Entrée et Ctrl + X.')+
- cmd('sudo cp -i /opt/buildapps/website.html /opt/buildapps/website.html.avant\nsudo nano /opt/buildapps/website.html')+
- note('Rechargez lab.'+pv('domain')+'. Si le remplacement du fichier a changé son identifiant sur disque, recréez uniquement website pour rétablir le montage. Cette opération interrompt brièvement le site de test.')+
- fold('Recréer le service ou restaurer la sauvegarde',compose('config --quiet && docker compose up -d --no-deps --force-recreate website')+note('Pour annuler la modification, vérifiez la sauvegarde avant de restaurer, puis rechargez le site et recréez website si nécessaire.')+cmd('sudo cp -i /opt/buildapps/website.html.avant /opt/buildapps/website.html'))) +renderChange()
-}
-const renderers={intro:renderIntro,vms:renderNetwork,github:renderGithub,storage:renderStorage,compute:renderCompute,dns:renderDNS,
- access:()=>renderAccess()+note('Le compte labshare de Debian est indépendant des cinq comptes web. Depuis un poste Windows relié au réseau privé ou au VPN, utilisez <code>\\\\'+pv('storagePrivate')+'\\documents</code>. Ne publiez pas SMB sur Internet.'),
- demo:renderDemo,change:modifications,cleanup:renderCleanup}
+const renderers={intro:plan,vms:provisioning,github:renderGithub,storage:renderStorage,compute:renderCompute,dns:renderDNS,access:accounts,demo:experiments,change:maintenance,cleanup:shutdown}
 function chapter(s){
- return '<div id="work">'+renderers[s.id]()+'</div>'
+ return '<div id="work">'+renderers[s.id]()+finish(s.id)+'</div>'
 }
+document.addEventListener('click',e=>{
+ const id=e.target.closest('[data-finish]')?.dataset.finish
+ if(!id)return
+ done.add(id);persist();$('#next').click()
+})
 function updateControls(){
  const current=steps[active]
  if(!current)return
  const blocks=[...document.querySelectorAll('#work .card-action')]
- const items=blocks.length>=3 && !['change','cleanup'].includes(current.id)?blocks:[...document.querySelectorAll('#work .panel:not(.file-panel),#work .architecture')].filter(x=>!x.closest('details'))
+ const items=blocks.length>=3?[...document.querySelectorAll('#work .card-action,#work .card-action > .op,#work .card-action > details.service')]:[...document.querySelectorAll('#work .panel:not(.file-panel),#work .architecture')].filter(x=>!x.closest('details'))
  if(items.length>1){
-  const jump=document.createElement('div')
+  items.push($('.end'));const jump=document.createElement('div')
   jump.className='jump'
   jump.innerHTML='<label for="section-select">Dans cette étape</label><select id="section-select" aria-label="Accéder à une opération"><option value="">Aller directement à…</option></select>'
   $('#work').before(jump)
   const select=$('#section-select')
   items.forEach((item,i)=>{
-   const h=item.querySelector('h2,h3')
-   select.add(new Option((i+1)+'  ·  '+(h?h.textContent:'Architecture du déploiement'),String(i)))
+   const h=item.querySelector('h2,h3,summary')
+   select.add(new Option((item.classList.contains('op')||item.classList.contains('service')?'　↳ ':'')+(h?h.textContent:'Architecture du déploiement'),String(i)))
    item.tabIndex=-1
   })
-  select.onchange=()=>{if(select.value==='')return;const item=items[Number(select.value)];if(item.querySelector(':scope > details:only-of-type')?.querySelector('.op'))item.querySelector(':scope > details').open=true;item.scrollIntoView({block:'start'});item.focus({preventScroll:true});select.value=''}
+  select.onchange=()=>{if(select.value==='')return;const item=items[Number(select.value)];if(item.tagName==='DETAILS')item.open=true;item.scrollIntoView({block:'start'});item.focus({preventScroll:true});select.value=''}
+  if(['storage','compute'].includes(current.id)){
+   const quick=document.createElement('div')
+   quick.className='quick'
+   const names=['Procédure manuelle','Commande automatique','Contrôles']
+   const targets=current.id==='storage'?[2,3,4]:[1,4,6]
+   targets.forEach((k,j)=>{
+    const button=document.createElement('button')
+    button.textContent=names[j]
+    button.onclick=()=>{blocks[k].scrollIntoView({block:'start'});blocks[k].focus({preventScroll:true})}
+    quick.append(button)
+   })
+   $('#work').before(quick)
+  }
+  jump.insertAdjacentHTML('beforeend','<button class="top" aria-label="Remonter en haut de cette étape">↑</button>')
+  jump.querySelector('.top').onclick=()=>window.scrollTo(0,0)
  }
  $('#next').textContent=steps[active+1]?steps[active+1].nav+' →':'Retour au début →'
  const nav=$('.navstep.active')
@@ -208,10 +196,11 @@ function manualCompute(){
  manual('Raccorder les applications','setup-examples.sh crée la session RDP, le dossier NAS Documents et les contrôles Kuma. verify.sh teste les liaisons. Quittez ensuite le shell administrateur.',cmd('bash setup-examples.sh\nbash verify.sh\nexit','Ubuntu · fin de la procédure manuelle'))
 }
 
+const service=(label,body)=>'<details class="service"><summary>'+label+'</summary>'+body+'</details>'
 function links(){
  const y='stacks/compose.yaml'
  return note('Compose crée les conteneurs et leur réseau. Les réglages propres à chaque application se font ensuite via ses commandes ou son interface. Ouvrez le service à examiner.')+
- fold('Guacamole · relier le navigateur au bureau XFCE',
+ service('Guacamole · relier le navigateur au bureau XFCE',
  flow([['Guacamole','Interface web'],['guacd','Passerelle','blue'],['desktop:3389','RDP','green']])+
  note('Le Dockerfile du bureau installe XFCE et xrdp. Dans Compose, GUACD_HOSTNAME désigne guacd et POSTGRESQL_HOSTNAME désigne guac-db. La base conserve les connexions.')+
  codeRows(y,94,100,[95,96])+
@@ -220,18 +209,18 @@ function links(){
  note('Le compte guacadmin donne accès au portail. Le compte student ouvre la session Linux. Dans Guacamole, ouvrez la connexion puis vérifiez que XFCE apparaît.')+
  source('scripts/examples.py',15,22,'Le script cherche le nom de la connexion avant de la créer.',[19,20])+source('desktop/Dockerfile',1,8,'Le service de bureau écoute en RDP sur le réseau Docker.',[3,7])+
  fold('Si la cible utilise VNC',note('Il faut un serveur VNC actif et joignable depuis guacd. Créez une autre connexion, choisissez VNC, renseignez le nom réseau de cette cible, son port réel (souvent 5900) et le mot de passe VNC. Le bureau fourni ici utilise xrdp. Changer uniquement le protocole dans Guacamole ne suffit pas. Gardez ces ports sur le réseau privé.')+'<a href="https://guacamole.apache.org/doc/1.6.0/gug/configuring-guacamole.html#vnc" target="_blank" rel="noopener">Documentation Apache Guacamole ↗</a>'))+
- fold('Nextcloud · faire apparaître le partage NFS',
+ service('Nextcloud · faire apparaître le partage NFS',
  note('Le volume documents apparaît dans le conteneur sous /mnt/shared-documents. Il reste à déclarer ce chemin dans Nextcloud. Le programme occ s’exécute avec le compte web www-data.')+
  compose('exec -u www-data nextcloud php occ files_external:list')+
  note('Si NAS Documents existe déjà, ouvrez-le dans drive. Pour un premier raccordement manuel, activez le module puis créez le stockage local. Le chemin est local pour le conteneur, même si les données résident sur Debian.')+
  compose('exec -u www-data nextcloud php occ app:enable files_external')+
  compose('exec -u www-data nextcloud php occ files_external:create "/NAS Documents" local null::null -c datadir=/mnt/shared-documents')+
  source('scripts/examples.py',23,30,'Le script automatise ces opérations puis écrit lab-proof.txt.',[25,28,29]))+
- fold('Portainer · administrer le moteur Docker local',note('Le montage docker.sock donne à Portainer le contrôle du moteur d’Ubuntu. scripts/service-admin.py crée le compte et vérifie les environnements. Dans Portainer, ouvrez l’environnement Docker local puis Containers. Vous devez retrouver les services de docker compose ps. Ce socket doit rester privé.')+codeRows(y,11,19,[18]))+
- fold('Uptime Kuma · créer les sept contrôles',note('Dans monitor, utilisez Ajouter une sonde. Choisissez HTTP pour les cinq premières cibles et TCP pour les deux dernières. Les noms de services se résolvent sur le réseau Docker de Kuma.')+
+ service('Portainer · administrer le moteur Docker local',note('Le montage docker.sock donne à Portainer le contrôle du moteur d’Ubuntu. scripts/service-admin.py crée le compte et vérifie les environnements. Dans Portainer, ouvrez l’environnement Docker local puis Containers. Vous devez retrouver les services de docker compose ps. Ce socket doit rester privé.')+codeRows(y,11,19,[18]))+
+ service('Uptime Kuma · créer les sept contrôles',note('Dans monitor, utilisez Ajouter une sonde. Choisissez HTTP pour les cinq premières cibles et TCP pour les deux dernières. Les noms de services se résolvent sur le réseau Docker de Kuma.')+
  table(['Type','Cible'],[['HTTP','http://website/'],['HTTP','http://proxy:81/'],['HTTP','http://portainer:9000/api/status'],['HTTP','http://nextcloud/status.php'],['HTTP','http://guacamole:8080/'],['TCP','desktop · 3389'],['TCP',pv('storagePrivate')+' · 2049']])+source('scripts/examples.py',37,46,'Le script ajoute les contrôles absents via Socket.IO.',[38,43,44]))+
- fold('Site nginx · servir le fichier HTML',note('Le service website monte website.html en lecture seule à la place de index.html. Le proxy utilisera website:80 pour le nom lab. L’étape 9 détaille la modification du fichier.')+codeRows(y,20,24,[24]))+
- fold('Nginx Proxy Manager · créer les routes',note('Le YAML démarre le proxy. scripts/proxy-check.py lit routes.json et enregistre les hôtes par API. L’étape suivante montre la configuration manuelle et la publication HTTPS.')+'<button class="secondary" data-goto="dns">Voir les six routes →</button>')
+ service('Site nginx · servir le fichier HTML',note('Le service website monte website.html en lecture seule à la place de index.html. Le proxy utilisera website:80 pour le nom lab. L’étape 9 détaille la modification du fichier.')+codeRows(y,20,24,[24]))+
+ service('Nginx Proxy Manager · créer les routes',note('Le YAML démarre le proxy. scripts/proxy-check.py lit routes.json et enregistre les hôtes par API. L’étape suivante montre la configuration manuelle et la publication HTTPS.')+'<button class="secondary" data-goto="dns">Voir les six routes →</button>')
 }
 function proxyDetails(){
  return manual('Démarrer le proxy avec Compose','Le service proxy rend son interface d’administration accessible depuis Ubuntu sur 127.0.0.1:8181. Les volumes conservent la configuration et les certificats.',codeRows('stacks/compose.yaml',3,10,[7,9,10]))+
@@ -242,6 +231,113 @@ function proxyDetails(){
  note('Dans Nginx Proxy Manager, ouvrez Hosts → Proxy Hosts → Add Proxy Host. Pour drive, saisissez les valeurs suivantes puis enregistrez. Répétez avec les autres lignes de routes.json si nécessaire.')+
  table(['Champ','Valeur'],[['Domain Names','drive.'+pv('domain')],['Scheme','http'],['Forward Hostname / IP','nextcloud'],['Forward Port','80'],['Websockets Support','Activé']])+
  note('Enregistrez la route puis contrôlez la syntaxe Nginx. Modifier routes.json seul ne change pas les hôtes déjà enregistrés.')+compose('exec -T proxy nginx -t'))
+}
+
+
+const milestones={
+ intro:['Plan de déploiement','Les deux VM sont dans le même réseau privé. Ubuntu reçoit les requêtes web. Debian ne reçoit les requêtes NFS que depuis Ubuntu.','Vous pouvez maintenant créer les ressources et relever leurs adresses.'],
+ vms:['Ressources à retrouver dans Akamai','Deux VM actives, deux interfaces privées dans le même sous-réseau et deux volumes de données attachés uniquement à Debian.','Reportez les quatre adresses et le compte SSH avant d’ouvrir les terminaux.'],
+ github:['Deux copies du même kit','Les identifiants Git correspondent. Chaque terminal se trouve dans le dossier cloud-lab de la bonne VM.','Commencez sur Debian. Gardez la session Ubuntu ouverte.'],
+ storage:['Stockage prêt pour Ubuntu','Le miroir affiche [UU], /srv/buildapps est monté et les deux exports autorisent la bonne IP.','Sur Ubuntu, le premier contrôle teste le port 2049. Le test suivant confirmera l’écriture réelle.'],
+ compute:['Services disponibles sur le réseau privé','Les dix services restent actifs. verify.sh relit persistence-test et confirme les droits d’écriture de Nextcloud.','Vérifiez les routes internes avant de publier le domaine.'],
+ dns:['Accès HTTPS','Chaque nom renvoie l’IP publique de VM 1. Le navigateur accepte le certificat et chaque nom ouvre le bon service.','Vérifiez maintenant les cinq authentifications.'],
+ access:['Accès aux six interfaces','Le site lab est public. Les cinq autres services ouvrent chacun le tableau de bord attendu avec leur compte propre.','Vérifiez le stockage, le bureau distant et la supervision en conditions réelles.'],
+ demo:['Trois preuves de fonctionnement','Le fichier déposé est lisible sur Debian, le bureau conserve les données et le moniteur du site retrouve son état normal.','Laissez website en fonctionnement avant de modifier sa page.'],
+ change:['Modification maîtrisée','Le changement est visible sur le site lab. Les autres services restent disponibles. La copie originale permet un retour arrière.','Conservez le fichier voulu dans votre copie source avant toute réinstallation.'],
+ cleanup:['État final','Après une reprise, vérifiez le fichier partagé et les sept moniteurs. Après suppression, vérifiez les ressources restantes dans Akamai et la zone DNS.','Conservez hors des VM la version du kit, le plan réseau et les sauvegardes nécessaires à une reconstruction.']
+}
+function finish(id){
+ const [title,proof,after]=milestones[id]
+ return '<section class="end"><small>Contrôle de fin d’étape</small><h2>'+title+'</h2>'+note(proof)+note(after)+'<button class="secondary" data-finish="'+id+'">'+(done.has(id)?'Étape validée · continuer':'Valider et continuer →')+'</button></section>'
+}
+function method(label,body){return '<span class="method">'+label+'</span>'+body}
+function plan(){
+ return architecture()+panel('Suivre une requête de bout en bout',note('Dans le navigateur, ouvrez <b>https://drive.'+pv('domain')+'</b>. Voici les quatre réglages qui permettent de déposer un document sur Debian.')+
+ table(['Où intervenir','Réglage appliqué','Effet'],[
+ ['Zone DNS · interface','drive → '+pv('computePublic'),'Le navigateur contacte Ubuntu sur le port 443.'],
+ ['VM 1 · routes.json','drive → nextcloud:80','Le proxy termine la connexion HTTPS et transmet la requête à Nextcloud.'],
+ ['VM 1 · compose.yaml','documents → /mnt/shared-documents','Le conteneur accède au dossier distant. Nextcloud le présente sous NAS Documents.'],
+ ['VM 2 · buildapps.exports','/srv/buildapps/documents → '+pv('computePrivate'),'Debian accepte les requêtes NFS d’Ubuntu et écrit les données sur le miroir.']]))+
+ panel('Préparer les ressources',explain([['Akamai','Deux serveurs et deux volumes','Ubuntu 24.04 avec 8 Go de RAM et Debian 12 avec 4 Go. Choisir une région proposant VPC et Block Storage. Prévoir deux volumes neufs de 50 Go en plus des disques système.'],['Accès','Clé SSH et gestion DNS','Il faut pouvoir administrer les VM et créer six enregistrements sous un domaine contrôlé. Les adresses initiales sont des exemples.'],['Terminal','Choisir une seule méthode par VM','Suivez les commandes manuelles pour construire chaque partie ou lancez le script équivalent. Si le laboratoire fonctionne déjà, utilisez les contrôles sans réinstaller.']]))+
+ fold('Déploiement vérifié et variante du kit',note('Le déploiement Akamai a été vérifié avec le DNS proxifié et un certificat Cloudflare Origin CA. La variante réutilisable, en DNS uniquement avec Let’s Encrypt, reste à tester de bout en bout.'))+
+ fold('Paramètres pour une infrastructure existante',parameters())+
+ fold('Accès direct aux commandes automatisées',warning('VM neuves uniquement. Vérifiez d’abord les volumes à l’étape 4. Le premier script peut formater les disques.')+express())
+}
+function provisioning(){
+ return sequence([
+ ['Créer le réseau privé','Dans Akamai Cloud Manager, ouvrez VPC. Choisissez une région compatible, créez le réseau puis ajoutez le sous-réseau suivant.',method('Interface · Akamai',table(['Champ','Exemple','Utilisation'],[['Nom du VPC','cloud-lab','Le même réseau sera sélectionné sur les deux VM.'],['Sous-réseau','services · 10.20.0.0/24','Plage utilisée pour les échanges privés.']]))],
+ ['Créer les deux machines','Dans Linodes, lancez deux créations successives. Conservez la même région et le même sous-réseau. Associez votre clé SSH publique et prévoyez une adresse publique sur chaque machine.',table(['Paramètre','VM 1 · applications','VM 2 · stockage'],[['Nom proposé','compute-01','storage-01'],['Distribution','Ubuntu 24.04 LTS','Debian 12'],['Mémoire conseillée','8 Go','4 Go'],['IP privée',''+pv('computePrivate'),pv('storagePrivate')],['IP publique',pv('computePublic'),pv('storagePublic')]])+note('Une fois les VM démarrées, relevez les adresses réellement attribuées dans leurs paramètres réseau. Remplacez les exemples de cette page.')],
+ ['Attacher les deux disques à Debian','Dans Volumes, créez un volume de 50 Go dans la région de storage-01. Sélectionnez cette VM comme destination. Répétez avec un deuxième nom.',method('Interface · Block Storage',table(['Volume','Capacité','Attacher à'],[['volume-a','50 Go','storage-01'],['volume-b','50 Go','storage-01']]))+note('Notez chaque identifiant de volume. Laissez les deux disques vierges. Le formatage aura lieu sur le miroir à l’étape 4. Les disques système restent séparés.')],
+ ['Appliquer les règles réseau','Dans Firewalls, affectez les règles aux VM concernées. Vérifiez que votre accès SSH reste autorisé avant toute restriction. Les téléchargements de paquets et les requêtes DNS nécessitent un accès sortant.',
+ table(['Destination','Port TCP','Source','Fonction'],[['Les deux VM','22','Votre IP publique','Administration SSH'],['Ubuntu','80 et 443','Internet pour le kit DNS uniquement','Certificat et services HTTPS'],['Debian','2049',pv('computePrivate')+' uniquement','NFS pour Ubuntu'],['Debian','445','Clients privés autorisés, si nécessaire','Partage Samba']])+warning('Conservez RDP, les bases et les ports d’administration internes hors d’Internet. Vérifiez les coûts des VM et volumes dans la région choisie.')],
+ ['Enregistrer les valeurs du laboratoire','Les commandes suivantes sont générées dans ce navigateur. Aucune valeur saisie ici ne modifie vos machines.',parameters()+problem('Si les machines ont le même compte SSH, renseignez-le ici. Sinon, adaptez le compte avant @ dans chaque terminal. Vérifiez que les deux IP privées sont différentes.')]
+ ])
+}
+function accounts(){
+ const ok=validDomain(config.domain)&&config.domain!==defaults.domain
+ return sequence([
+ ['Vérifier la création des cinq comptes','Sur Ubuntu, le fichier admin-verified répertorie les services dont le script a testé les accès. Sa lecture ne révèle aucun mot de passe.',cmd('sudo cat /opt/buildapps/secrets/admin-verified')+check('Cinq services initialisés','Ce fichier confirme le contrôle à l’installation. Vérifiez aussi les connexions actuelles dans le navigateur.','npm · portainer · nextcloud · guacamole · kuma')+source('scripts/service-admin.py',127,135,'Le fichier est écrit après les tests des interfaces locales.')],
+ ['Récupérer les identifiants en privé','Le script associe chaque URL au compte et au secret généré pour cette installation.',warning('Coupez la projection avant de consulter les mots de passe. Les exemples ci-dessous restent masqués.')+fold('Commande privée · affiche les secrets dans le terminal',cmd('sudo bash /opt/buildapps/show-credentials.sh')+note('Les mots de passe web sont lus dans /opt/buildapps/secrets/service-passwords.json. Celui du bureau est dans secrets/desktop-password.'))+source('show-credentials.sh',7,14,'Le script lit le domaine et les secrets. Il ne crée aucun nouveau compte.')],
+ ['Ouvrir chaque service','Dans votre navigateur, utilisez le compte indiqué et le mot de passe associé à cette adresse. Vérifiez le résultat dans la dernière colonne.',
+ (!ok?note('Domaine fictif. <button data-goto="vms">Renseigner votre domaine pour activer les liens →</button>'):'')+
+ table(['Adresse HTTPS','Compte','Résultat à contrôler'],samples.map(([p,n,u,t])=>[ok?'<a href="https://'+p+'.'+pv('domain')+'" target="_blank" rel="noopener">'+p+'.'+pv('domain')+' ↗</a>':p+'.'+pv('domain'),esc(u),{lab:'Le site affiche Two-VM cloud lab.',proxy:'Dans Proxy Hosts, retrouvez les six destinations.',drive:'Dans Fichiers, ouvrez NAS Documents.',remote:'Ouvrez Ubuntu XFCE desktop.',monitor:'Sept contrôles sont présents.',portainer:'Ouvrez l’environnement local puis Containers.'}[p]]))+
+ problem('Si le site ne répond pas, testez la route HTTPS. Si la connexion est refusée, vérifiez le couple compte et mot de passe de ce service. Les deux comptes admin ont des secrets distincts.')],
+ ['Tester le partage Windows si nécessaire','Depuis un poste connecté au réseau privé ou au VPN, ouvrez l’Explorateur Windows. Saisissez le chemin réseau puis utilisez le compte labshare.',command('\\\\'+config.storagePrivate+'\\documents','Windows · barre d’adresse',privateIP(config.storagePrivate))+note('Utilisez le mot de passe défini par smbpasswd lors de l’installation manuelle. En mode automatisé, consultez le fichier sur Debian en privé.')+fold('VM 2 · afficher le mot de passe Samba hors projection',vm2('sudo cat /root/.buildapps-smb-password'))+check('Même dossier partagé','Les fichiers de NAS Documents doivent être visibles. Si le chemin est inaccessible, vérifiez le VPN, le port 445 et le service smbd.')]
+ ])
+}
+function experiments(){
+ return sequence([
+ ['Prouver que Nextcloud écrit sur Debian','Dans drive, ouvrez NAS Documents. Déposez un fichier inédit nommé essai-nas.txt contenant une phrase identifiable. Sur Debian, lisez ce même fichier.',
+ flow([['Nextcloud','NAS Documents'],['Volume NFS','/mnt/shared-documents','blue'],['Debian','/srv/buildapps/documents','green']])+
+ vm2('sudo cat /srv/buildapps/documents/essai-nas.txt')+
+ check('Même contenu','Retrouvez la phrase exacte. Ce test vérifie le partage. Pour vérifier séparément le miroir, consultez /proc/mdstat.')+
+ problem('Si le fichier manque, vérifiez le dossier choisi dans Nextcloud et le nom exact. Sur Ubuntu, contrôlez le montage déclaré dans l’application.')+
+ compose('exec -u www-data nextcloud php occ files_external:list')+source('scripts/examples.py',23,30,'Le script déclare le dossier local associé au montage NFS.')],
+ ['Contrôler la session Guacamole','Dans remote, ouvrez Ubuntu XFCE desktop. Dans le terminal du bureau XFCE, exécutez les deux lignes suivantes. Choisissez un nom de fichier encore libre.',
+ flow([['Guacamole','Portail web'],['guacd','RDP','blue'],['desktop','3389','green']])+
+ cmd('whoami\nprintf "Session VirtLab\\n" > ~/essai-bureau.txt','Dans le bureau distant · terminal XFCE')+
+ note('Fermez la session graphique, reconnectez-vous et relisez le fichier. Sur VM 1, contrôlez le même chemin depuis le conteneur.')+
+ cmd('cat ~/essai-bureau.txt','Dans le bureau distant')+compose('exec desktop cat /home/student/essai-bureau.txt')+
+ check('Deux lectures concordantes','Le compte est student et les deux terminaux affichent Session VirtLab. Le volume desktop-home conserve le dossier personnel.')+
+ source('stacks/compose.yaml',104,110,'Le volume desktop-home est monté sur /home/student. Le secret de connexion est monté séparément.')+
+ fold('Si la session ne s’ouvre pas',compose('logs --tail 25 guacamole guacd desktop')+note('Vérifiez la destination desktop, le port 3389 et le protocole RDP. Gardez les journaux privés.'))],
+ ['Mesurer une interruption du site de test','Ouvrez monitor et vérifiez que Demo website est au vert. Dans Portainer, arrêtez uniquement website, ou utilisez la commande équivalente ci-dessous.',warning('Cette manipulation coupe temporairement le site lab. Gardez le proxy et les autres applications actifs.')+
+ compose('stop website')+note('Attendez le prochain contrôle de Kuma. Le site lab doit devenir indisponible et Demo website doit signaler la panne. Relancez website, même si aucune alerte ne se déclenche.')+
+ compose('up -d website')+compose('ps website')+
+ check('Retour au fonctionnement normal','Rechargez le site lab et vérifiez le retour au vert. Kuma surveille. La relance vient de Portainer ou de la commande Compose.')+source('scripts/examples.py',37,46,'La sonde interroge http://website/ dans le réseau Docker. Elle ne mesure pas la résolution DNS publique.')]
+ ])
+}
+
+function maintenance(){
+ return sequence([
+ ['Choisir le bon fichier','Les sources restent dans ~/virtualisation/cloud-lab. Les services utilisent la copie installée. Une modification sur GitHub ne change pas à elle seule le serveur.',
+ table(['Besoin','Source du kit','Fichier actif ou interface'],[['Changer la page','website.html','Ubuntu · /opt/buildapps/website.html'],['Modifier un service','stacks/compose.yaml','Ubuntu · /opt/buildapps/compose.yaml'],['Changer une route','routes.json','Nginx Proxy Manager → Proxy Hosts'],['Modifier un partage','scripts/storage.sh','Debian · /etc/exports.d/buildapps.exports ou /etc/samba/smb.conf']])+note('Pour un nouveau laboratoire, <button data-goto="vms">adapter les adresses et le domaine</button>. Une migration de NAS existant nécessite aussi le transfert des données et une vérification des volumes Docker.')],
+ ['Modifier le titre du site lab','Le service website monte le fichier HTML de VM 1 en lecture seule dans Nginx. Sauvegardez-le avant toute édition. Si une copie .avant existe, choisissez un autre nom et adaptez aussi la restauration.',codeRows('stacks/compose.yaml',20,24,[24])+
+ cmd('sudo cp -i /opt/buildapps/website.html /opt/buildapps/website.html.avant\nsudo nano /opt/buildapps/website.html')+
+ note('Remplacez le texte entre &lt;h1&gt; et &lt;/h1&gt; par « Validation du déploiement ». Dans nano, enregistrez avec Ctrl + O puis Entrée et quittez avec Ctrl + X. Rechargez lab.'+pv('domain')+'.')+
+ fold('Si le fichier affiché ne change pas',note('Un éditeur peut remplacer le fichier monté. Recréez alors uniquement website. --no-deps évite de relancer les autres services.')+compose('up -d --no-deps --force-recreate website'))+
+ fold('Annuler la modification',note('Vérifiez le contenu de la sauvegarde avant de la restaurer. Rechargez ensuite la page.')+cmd('sudo cp -i /opt/buildapps/website.html.avant /opt/buildapps/website.html'))],
+ ['Appliquer un changement du YAML','Exemple sur le service website. Conservez une copie de compose.yaml et vérifiez la syntaxe avant de relancer le service.',cmd('sudo cp -i /opt/buildapps/compose.yaml /opt/buildapps/compose.yaml.avant\nsudo nano /opt/buildapps/compose.yaml')+note('Sous website, au même niveau que image, ajoutez le bloc suivant. Ce label identifie le conteneur sans changer son port.')+
+ '<pre class="sample">    labels:\n      atelier.role: demonstration</pre>'+compose('config --quiet && docker compose up -d --no-deps website')+
+ note('Contrôlez le label sur le conteneur recréé. La commande doit renvoyer demonstration.')+
+ cmd('sudo sh -c \'cd /opt/buildapps && docker inspect --format "{{ index .Config.Labels \\"atelier.role\\" }}" "$(docker compose ps -q website)"\'')+
+ problem('Si config signale une erreur, corrigez le décalage des espaces. Pour revenir en arrière, restaurez la copie .avant et réappliquez la commande Compose.')],
+ ['Préparer une application supplémentaire','Exemple de destination interne pour un second site. Les extraits décrivent les ajouts à faire dans votre copie du kit. Ils ne sont pas encore appliqués au laboratoire.',
+ fold('Déclarer un service docs dans le bloc services de compose.yaml','<pre class="sample">  docs:\n    image: nginx:alpine\n    restart: unless-stopped</pre>'+note('Validez le YAML puis lancez le service sur VM 1. Aucun port public supplémentaire n’est nécessaire.')+compose('config --quiet && docker compose up -d docs'))+
+ fold('Ajouter le nom et la route',note('Ajoutez dans routes.json une entrée séparée par une virgule des autres éléments. Dans le DNS, créez le nom docs vers VM 1. Dans Proxy Hosts, dirigez-le vers docs sur le port 80.')+'<pre class="sample">["docs", "docs", 80, "/"]</pre>'+note('Avant une publication automatisée, étendez aussi la liste de publish-https.sh et le tableau paths de scripts/tls.py. Le certificat doit couvrir le nouveau nom. Le kit fourni reste configuré pour les six services initiaux.')+source('publish-https.sh',10,11,'Chaque préfixe devient un nom demandé au certificat.')+source('scripts/tls.py',41,42,'Le contrôle HTTPS doit connaître le chemin à tester pour chaque préfixe.'))]
+ ])
+}
+function shutdown(){
+ return sequence([
+ ['Déterminer ce qu’il faut conserver','Avant une pause, terminez les transferts. Avant toute suppression, vérifiez une sauvegarde restaurable hors des deux VM.',table(['Emplacement','À préserver'],[['Debian · /srv/buildapps','Documents et données partagées.'],['Ubuntu · volumes Docker','Bases PostgreSQL, données applicatives, bureau et configuration du proxy.'],['Ubuntu · /opt/buildapps','YAML, réglages, secrets et fichiers personnalisés. Protégez les sauvegardes contenant des identifiants.']])+compose('ps -a')+vm2('findmnt /srv/buildapps\ndf -h /srv/buildapps')],
+ ['Suspendre les applications','Sur Ubuntu, stop arrête les conteneurs en conservant les volumes. Si vous éteignez aussi les VM, arrêtez Ubuntu avant Debian afin de libérer les montages NFS.',compose('stop')+compose('ps -a')+check('Pause effective','Les conteneurs arrêtés apparaissent à l’état Exited. Les URL sont temporairement indisponibles. Les ressources Akamai peuvent rester facturées.')],
+ ['Reprendre dans l’ordre inverse','Démarrez Debian en premier dans Akamai si elle est éteinte. Confirmez la présence du miroir, du montage et des deux exports.',vm2('cat /proc/mdstat\nfindmnt /srv/buildapps\nsudo exportfs -v')+
+ note('Une fois le NAS disponible, démarrez Ubuntu et relancez les services. Attendez que les bases soient prêtes.')+compose('up -d')+compose('ps')+cmd('sudo bash /opt/buildapps/verify.sh')+
+ check('Reprise validée','Relisez essai-nas.txt dans NAS Documents et contrôlez les sept sondes dans Kuma.')+problem('En cas d’erreur NFS, vérifiez les IP et les exports. Ne supprimez pas les volumes pour redémarrer.')],
+ ['Supprimer définitivement un environnement de test','Cette option est indépendante de la reprise. Ne la suivez que si le laboratoire doit disparaître.',warning('Suppression irréversible. Vérifiez les sauvegardes et les identifiants de chaque ressource.')+
+ fold('Ordre des opérations dans les interfaces',explain([['1','Zone DNS','Retirez les six enregistrements dédiés pour éviter de conserver un nom vers une adresse libérée.'],['2','Akamai → Linodes','Arrêtez les services, supprimez les deux instances dédiées après vérification des sauvegardes.'],['3','Akamai → Volumes','Vérifiez les identifiants, puis supprimez les deux volumes du laboratoire si leurs données ne sont plus nécessaires.'],['4','VPC, pare-feu et facturation','Retirez uniquement les ressources dédiées inutilisées. Vérifiez la liste des ressources facturées.']]))+
+ note('Pour reproduire le laboratoire, relevez la version Git, utilisez des volumes neufs et remplacez le domaine ainsi que les IP. Reprenez à la création des VM.')]
+ ])
 }
 
 render()
