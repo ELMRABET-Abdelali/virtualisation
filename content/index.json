@@ -18,6 +18,15 @@
     "state": "verified"
   },
   {
+    "id": "13",
+    "title": "TP Cloud privé : deux VM, Docker, RAID et accès web",
+    "description": "Kit reproductible, commandes, stockage partagé, reverse proxy, accès graphique et supervision.",
+    "group": "Cloud Computing",
+    "file": "13-cloud-lab.md",
+    "status": "Socle vérifié · kit à répéter",
+    "state": "partial"
+  },
+  {
     "id": "01",
     "title": "Linux : les commandes essentielles",
     "description": "Se repérer, gérer les fichiers et comprendre les permissions.",

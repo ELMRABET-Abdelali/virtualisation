@@ -1,0 +1,8 @@
+[
+  ["lab",       "website",   80,   "/"],
+  ["portainer", "portainer", 9000, "/api/status"],
+  ["proxy",     "proxy",     81,   "/"],
+  ["drive",     "nextcloud", 80,   "/status.php"],
+  ["remote",    "guacamole", 8080, "/"],
+  ["monitor",   "kuma",      3001, "/"]
+]

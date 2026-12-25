@@ -1,0 +1,6 @@
+.env
+secrets/
+*.pem
+*.key
+compose.override.yaml
+__pycache__/

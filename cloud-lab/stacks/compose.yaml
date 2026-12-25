@@ -1,0 +1,131 @@
+name: buildapps
+services:
+  proxy:
+    image: jc21/nginx-proxy-manager:2.12.6
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8181:81"
+    volumes:
+      - proxy-data:/data
+      - proxy-certs:/etc/letsencrypt
+  portainer:
+    image: portainer/portainer-ce:lts
+    restart: unless-stopped
+    command: ["--http-enabled"]
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+  website:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./website.html:/usr/share/nginx/html/index.html:ro
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong password in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud -d nextcloud"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  nextcloud:
+    image: nextcloud:apache
+    restart: unless-stopped
+    profiles: ["drive"]
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong password in .env}
+      NEXTCLOUD_TRUSTED_DOMAINS: "drive.${LAB_DOMAIN:?Set LAB_DOMAIN} localhost 127.0.0.1"
+      NEXTCLOUD_ADMIN_USER: buildadmin
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD:-}
+    volumes:
+      - nextcloud-data:/var/www/html
+      - documents:/mnt/shared-documents
+  kuma:
+    ports:
+      - "127.0.0.1:3001:3001"
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    volumes:
+      - kuma-data:/app/data
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+    profiles: ["desktop"]
+  guac-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    profiles: ["desktop"]
+    environment:
+      POSTGRES_DB: guacamole
+      POSTGRES_USER: guacamole
+      POSTGRES_PASSWORD: ${GUAC_PASSWORD:-}
+    volumes:
+      - guac-db-data:/var/lib/postgresql/data
+      - ./secrets/guac-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guacamole -d guacamole"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    restart: unless-stopped
+    profiles: ["desktop"]
+    depends_on:
+      guac-db:
+        condition: service_healthy
+      guacd:
+        condition: service_started
+    environment:
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_HOSTNAME: guac-db
+      POSTGRESQL_DATABASE: guacamole
+      POSTGRESQL_USERNAME: guacamole
+      POSTGRESQL_PASSWORD: ${GUAC_PASSWORD:-}
+      WEBAPP_CONTEXT: ROOT
+    ports:
+      - "127.0.0.1:8088:8080"
+  desktop:
+    build: ./desktop
+    restart: unless-stopped
+    volumes:
+      - ./secrets/desktop-password:/run/lab-desktop-password:ro
+      - desktop-home:/home/student
+    shm_size: 256m
+volumes:
+  desktop-home:
+  proxy-data:
+  proxy-certs:
+  portainer-data:
+  postgres-data:
+  nextcloud-data:
+  kuma-data:
+  guac-db-data:
+  documents:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${NAS_IP:?Set NAS_IP},nfsvers=4,rw,hard"
+      device: ":/srv/buildapps/documents"
+  app-data:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${NAS_IP:?Set NAS_IP},nfsvers=4,rw,hard"
+      device: ":/srv/buildapps/app-data"
