@@ -97,7 +97,7 @@ cd virtualisation/cloud-lab
 sudo bash install-compute.sh example.com 10.20.0.20
 ```
 
-Remplacer example.com par votre domaine (ou group1.example.com pour un groupe d'étudiants) et l'IP par l'IP privée du NAS. Le script installe Docker Engine et Compose, génère les secrets, configure les bases, monte NFS, démarre les applications, initialise leurs comptes et prépare les routes. La construction du bureau peut prendre quelques minutes.
+Remplacer example.com par votre domaine (ou group1.example.com pour un groupe d'étudiants) et l'IP par l'IP privée du NAS. Le script installe Docker Engine et Compose, génère les secrets, configure les bases, monte NFS, démarre les applications, initialise leurs comptes et prépare les routes. La construction du bureau peut prendre quelques minutes. Si seuls les exemples optionnels échouent, relancer sudo bash /opt/buildapps/setup-examples.sh après avoir consulté les logs ; les cinq comptes principaux restent disponibles.
 
 ### Le lien stockage–Docker
 
@@ -192,7 +192,7 @@ Ouvrir remote, se connecter et cliquer Ubuntu XFCE desktop. Guacamole est la pas
 
 ### Expérience C — Kuma et Portainer
 
-Kuma ne gère pas les conteneurs : il contrôle leur disponibilité. Il teste HTTP pour les services web et TCP pour le bureau et NFS. Dans Portainer, arrêter le conteneur website (uniquement celui-là), attendre le changement du moniteur Demo website, puis redémarrer et attendre le retour au vert. Ajouter ensuite un moniteur public HTTPS pour lab.example.com : comparer la supervision interne à celle de l'accès externe. Le petit site nginx est volontairement plus simple que WordPress, qui pourra constituer un TP suivant.
+Kuma ne gère pas les conteneurs : il contrôle leur disponibilité. Il teste HTTP pour les services web et TCP pour le bureau et NFS. Le moniteur Nextcloud envoie l’en-tête Host drive.VOTRE_DOMAINE, car Nextcloud vérifie le nom d’hôte. Dans Portainer, arrêter le conteneur website (uniquement celui-là), attendre le changement du moniteur Demo website, puis redémarrer et attendre le retour au vert. Ajouter ensuite un moniteur public HTTPS pour lab.example.com : comparer la supervision interne à celle de l'accès externe. Le petit site nginx est volontairement plus simple que WordPress, qui pourra constituer un TP suivant.
 
 ## 8. Les fichiers du kit
 
@@ -207,7 +207,7 @@ Kuma ne gère pas les conteneurs : il contrôle leur disponibilité. Il teste HT
 | scripts/proxy-check.py | configure NPM et vérifie les routes locales |
 | scripts/service-admin.py | initialise et teste les cinq comptes |
 | desktop/Dockerfile + start.sh | fabrique et démarre le bureau |
-| scripts/examples.py | NAS dans Nextcloud, Guacamole, Kuma |
+| scripts/examples.py + setup-examples.sh | NAS dans Nextcloud, Guacamole, Kuma ; relance indépendante |
 | publish-https.sh + scripts/tls.py | Certbot, certificat et accès HTTPS |
 | show-credentials.sh | affiche les secrets propres à votre installation |
 | verify.sh | contrôles techniques |

@@ -53,7 +53,7 @@ cd virtualisation/cloud-lab
 sudo bash install-compute.sh example.com 10.20.0.20
 ```
 
-It installs Docker, copies the source into /opt/buildapps, creates a root-only .env, generates unique application and database passwords, initializes Guacamole SQL, mounts NFS via Docker local volume, builds the desktop image, starts the stack and initializes the apps via their local interfaces. It configures Nextcloud's NAS folder, Guacamole's RDP entry, and Kuma monitors. Nothing is published until HTTPS step. Building the desktop can take several minutes. Do not delete /opt/buildapps/secrets for a rerun. It also checks the NFS proof file in two independent containers. If a service fails, inspect its logs and rerun the same command; do not erase volumes.
+It installs Docker, copies the source into /opt/buildapps, creates a root-only .env, generates unique application and database passwords, initializes Guacamole SQL, mounts NFS via Docker local volume, builds the desktop image, starts the stack and initializes the apps via their local interfaces. It configures Nextcloud's NAS folder, Guacamole's RDP entry, and Kuma monitors. Nothing is published until HTTPS step. Building the desktop can take several minutes. Do not delete /opt/buildapps/secrets for a rerun. It also checks the NFS proof file in two independent containers. If a core service fails, inspect its logs and rerun the same command; do not erase volumes. If only optional examples fail, retry with sudo bash /opt/buildapps/setup-examples.sh; HTTPS can still be configured after all five accounts pass.
 
 ```bash
 sudo bash /opt/buildapps/show-credentials.sh
@@ -98,7 +98,7 @@ The hostname mapping is in routes.json, not six custom host installations. NPM c
 | scripts/proxy-check.py | NPM login/route API, Nextcloud trusted proxy, private HTTP checks |
 | scripts/service-admin.py | native account creation/reset and authentication tests |
 | desktop/Dockerfile, start.sh | Ubuntu/XFCE/XRDP desktop container, private RDP |
-| scripts/examples.py | NAS Documents in Nextcloud, RDP connection and Kuma monitors |
+| scripts/examples.py, setup-examples.sh | NAS Documents in Nextcloud, RDP connection and Kuma monitors; separately retryable |
 | publish-https.sh, scripts/tls.py | DNS-01-free HTTP-01 ACME, upload and configure TLS |
 | show-credentials.sh | reads generated credentials locally |
 | verify.sh | checks Compose, NFS persistence, nginx configuration and account marker |
@@ -109,7 +109,7 @@ The hostname mapping is in routes.json, not six custom host installations. NPM c
 
 **Remote desktop:** log in to Guacamole, click Ubuntu XFCE desktop. Guacamole is a browser gateway, not the desktop itself. Browser → NPM → Guacamole → guacd → desktop container:3389 over Docker network. The desktop user is student; credentials are stored locally and configured on the connection. RDP is never published to the Internet. Desktop is a lab container, not a separate VM or a secure multi-tenant server. Its home volume persists across container restarts. If the connection fails, inspect docker compose logs desktop guacd guacamole. Ubuntu XFCE package build and actual remote login should be tested on your specific host.
 
-**Monitoring:** log in to Kuma and inspect the monitors. They check HTTP services and TCP ports, not their internal application data. In Portainer, stop the website container. Wait 1–3 minutes (interval/retries), observe the red Demo website monitor, then restart website and observe green. Kuma monitors; Portainer manages. Add an external HTTPS monitor for https://lab.YOUR_DOMAIN if you want to test the public DNS/TLS path too. The nginx test website is deliberately simpler than WordPress; WordPress with MariaDB can be a later lesson.
+**Monitoring:** log in to Kuma and inspect the monitors. They check HTTP services and TCP ports, not their internal application data. The Nextcloud check sends the trusted Host header drive.YOUR_DOMAIN while connecting to the internal Docker service. In Portainer, stop the website container. Wait 1–3 minutes (interval/retries), observe the red Demo website monitor, then restart website and observe green. Kuma monitors; Portainer manages. Add an external HTTPS monitor for https://lab.YOUR_DOMAIN if you want to test the public DNS/TLS path too. The nginx test website is deliberately simpler than WordPress; WordPress with MariaDB can be a later lesson.
 
 ## 8. Change and repeat
 

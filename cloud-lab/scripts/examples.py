@@ -28,15 +28,6 @@ if 'NAS Documents' not in listing:
     subprocess.run(occ+['files_external:create','/NAS Documents','local','null::null','-c','datadir=/mnt/shared-documents'],check=True)
 subprocess.run(['docker','compose','--profile','drive','exec','-T','-u','www-data','nextcloud','sh','-c','test -w /mnt/shared-documents && printf "NFS shared storage works\n" > /mnt/shared-documents/lab-proof.txt'],check=True)
 print('Nextcloud NAS Documents mount and write test verified')
-# Check the internal RDP service before claiming availability.
-desktop_id=subprocess.check_output(['docker','compose','ps','-q','desktop'],text=True).strip()
-ip=subprocess.check_output(['docker','inspect','-f','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',desktop_id],text=True).strip()
-for _ in range(30):
-    try:
-        with socket.create_connection((ip,3389),timeout=2):break
-    except OSError:time.sleep(2)
-else:raise RuntimeError('Desktop RDP listener not ready')
-print('Desktop RDP listener reachable internally')
 # Kuma 1.x internal Socket.IO API: use the same client already installed in its container.
 script=r"""
 const p=JSON.parse(require('fs').readFileSync(0,'utf8'));
@@ -50,11 +41,25 @@ s.on('connect',async()=>{try{
  const login=await call('login',{username:'admin',password:p.kuma,token:''});if(!login?.ok)throw Error('login');
  await new Promise(r=>setTimeout(r,1500));
  for(const [name,url,hostname,port] of specs){if(Object.values(monitors).some(m=>m.name===name))continue;
- const r=await call('add',{type:url?'http':'port',name,url:url||'',hostname:hostname||'',port:port||null,interval:60,retryInterval:60,maxretries:1,accepted_statuscodes:['200-299','300-399'],timeout:20,method:'GET',notificationIDList:{},active:true,upsideDown:false,ignoreTls:false});
+ const r=await call('add',{type:url?'http':'port',name,url:url||'',hostname:hostname||'',port:port||null,interval:60,retryInterval:60,maxretries:1,accepted_statuscodes:['200-299','300-399'],timeout:20,method:'GET',headers:name==='Nextcloud'?JSON.stringify({Host:'drive.'+p.domain}):'',notificationIDList:{},active:true,upsideDown:false,ignoreTls:false});
  if(!r?.ok)throw Error('add '+name);console.log('Monitor added:',name);
  } s.close();process.exit(0)
 }catch(e){console.error('Monitor configuration failed');s.close();process.exit(1)}});
 setTimeout(()=>process.exit(1),150000);
 """
-subprocess.run(['docker','compose','exec','-T','kuma','node','-e',script],input=json.dumps({'kuma':p['kuma'],'nas':os.environ['NAS_IP']}),text=True,check=True)
+subprocess.run(['docker','compose','exec','-T','kuma','node','-e',script],input=json.dumps({'kuma':p['kuma'],'nas':os.environ['NAS_IP'],'domain':os.environ['LAB_DOMAIN']}),text=True,check=True)
+# Check the internal RDP service before claiming availability.
+desktop_id=subprocess.check_output(['docker','compose','ps','-q','desktop'],text=True).strip()
+for _ in range(15):
+    ip=subprocess.check_output(['docker','inspect','-f','{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}',desktop_id],text=True).strip()
+    try:
+        if ip:
+            with socket.create_connection((ip,3389),timeout=2):break
+        else:time.sleep(2)
+    except OSError:time.sleep(2)
+else:
+    subprocess.run(['docker','compose','logs','--tail=30','desktop'],check=False)
+    raise RuntimeError('Desktop RDP listener not ready')
+print('Desktop RDP listener reachable internally')
+
 print('Guacamole connection and Kuma monitoring configured')

@@ -30,7 +30,7 @@ fi
 # Keep generated state; update source files only.
 cp "$SRC/stacks/compose.yaml" "$SRC/routes.json" "$SRC/website.html" .
 cp -r "$SRC/desktop" "$SRC/scripts" .
-cp "$SRC/publish-https.sh" "$SRC/show-credentials.sh" "$SRC/verify.sh" .
+cp "$SRC/publish-https.sh" "$SRC/show-credentials.sh" "$SRC/verify.sh" "$SRC/setup-examples.sh" .
 [[ -s secrets/desktop-password ]] || openssl rand -hex 24 > secrets/desktop-password
 if [[ ! -s secrets/service-passwords.json ]]; then
 python3 - <<'PY'
@@ -66,7 +66,9 @@ for url,check in [('http://127.0.0.1:8081/status.php',lambda x:json.loads(x).get
 PY
 python3 -u scripts/proxy-check.py
 python3 -u scripts/service-admin.py < secrets/service-passwords.json
-python3 -u scripts/examples.py < secrets/service-passwords.json
+if ! bash setup-examples.sh; then
+  echo "WARNING: optional example setup incomplete; inspect logs and rerun sudo bash /opt/buildapps/setup-examples.sh. Core accounts validated." >&2
+fi
 bash verify.sh
 echo 'Private stack ready. Run sudo bash /opt/buildapps/publish-https.sh YOUR_EMAIL after setting DNS.'
 echo 'Retrieve generated passwords: sudo bash /opt/buildapps/show-credentials.sh'
