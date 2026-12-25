@@ -1,6 +1,6 @@
 # Two-VM private cloud — Akamai hands-on workshop
 
-This public kit contains no API keys, passwords, real IP addresses or origin private keys. It is for **new disposable lab VMs**, not production or shared multi-tenant hosting. The original two-VM lab, RAID, NFS, reverse proxy routes and five native administrator accounts were verified on Akamai on 25 December 2026. This reusable manual-DNS/Let's Encrypt variant is derived from that deployment; a fresh independent rebuild and ACME issuance must still be rehearsed. The live lab used a Cloudflare Origin certificate and proxied DNS. Do not mistake a static code check for a fresh deployment test.
+This public kit contains no API keys, passwords, real IP addresses or origin private keys. It is for **new disposable lab VMs**, not production or shared multi-tenant hosting. The original two-VM lab, RAID, NFS, reverse proxy routes and five native administrator accounts were verified on Akamai on 25 December 2026. The shared NAS Documents write, actual Ubuntu XFCE session through Guacamole and all seven Kuma checks were also verified on that running deployment. This reusable manual-DNS/Let's Encrypt variant is derived from that deployment; a fresh independent rebuild and ACME issuance must still be rehearsed. The live lab used a Cloudflare Origin certificate and proxied DNS. Do not mistake a static code check for a fresh deployment test.
 
 ## 1. Create the machines (no API required)
 

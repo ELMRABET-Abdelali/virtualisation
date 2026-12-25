@@ -4,7 +4,7 @@
 
 [Télécharger le kit ZIP (scripts, Compose et README)](https://virtualisation.vercel.app/downloads/buildapps-cloud-lab.zip) · [Consulter les fichiers sources](https://github.com/ELMRABET-Abdelali/virtualisation/tree/main/cloud-lab)
 
-> Validation : le laboratoire initial a été déployé le 25 décembre 2026. RAID1, NFS, persistance Docker, six routes et cinq authentifications natives ont été vérifiés. Le kit portable ci-dessous reprend ce fonctionnement avec un domaine paramétrable et Certbot (DNS non proxifié) ; cette variante doit être répétée sur deux nouvelles VM avant de la considérer comme validée de bout en bout. Aucun secret réel n'est publié.
+> Validation : le laboratoire initial a été déployé le 25 décembre 2026. RAID1, NFS, persistance Docker, six routes et cinq authentifications natives ont été vérifiés. Une écriture dans NAS Documents, une session graphique Ubuntu XFCE via Guacamole et les sept moniteurs Kuma ont également été vérifiés sur le laboratoire existant. Le kit portable ci-dessous reprend ce fonctionnement avec un domaine paramétrable et Certbot (DNS non proxifié) ; cette variante doit être répétée sur deux nouvelles VM avant de la considérer comme validée de bout en bout. Aucun secret réel n'est publié.
 
 ## 1. Architecture et résultats attendus
 
