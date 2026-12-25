@@ -1,8 +1,12 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VirtLab · Comprendre un cloud privé</title><link rel="stylesheet" href="guide.css">
-<script defer src="sources.js"></script><script defer src="guide.js"></script></head>
-<body><header><a href="#intro" class="brand"><i></i>VirtLab</a><button id="plan">☰ &nbsp;Sommaire</button><a class="files" href="atelier.html#fichiers">Fichiers</a><a id="kit" href="atelier.html#intro">Atelier pratique ↗</a><button id="screen" aria-label="Plein écran" title="Plein écran">⛶</button></header>
-<div class="track"><div></div></div><main tabindex="-1"></main>
-<footer><a id="prev"></a><span id="count"></span><a id="next"></a></footer>
-<dialog><button id="close" aria-label="Fermer">×</button><h2>Le parcours</h2><nav></nav></dialog></body></html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8fafc"><meta name="description" content="VirtLab : construire un cloud privé sur deux VM, un TP pas à pas en français."><title>VirtLab — Atelier cloud privé</title><link rel="stylesheet" href="styles.css"><script defer src="sources.js"></script><script defer src="app.js"></script><link rel="stylesheet" href="guide.css"><script defer src="guide.js"></script></head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="topbar"><a class="brand" href="#intro"><span class="brandmark"><i></i><i></i></span><span>VirtLab<small>Atelier cloud privé</small></span></a><div class="toplinks"><button class="top-link" id="focus">Masquer le plan</button><a href="#fichiers" class="top-link">Fichiers</a><a href="https://github.com/ELMRABET-Abdelali/virtualisation/tree/main/cloud-lab" target="_blank" rel="noopener" class="top-link">GitHub ↗</a><a class="download" href="downloads/buildapps-cloud-lab.zip" download>↓ <span>Kit ZIP</span></a><button id="menu" class="iconbutton" aria-label="Afficher les étapes" aria-expanded="false">☰</button></div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar"><div class="sidebar-head"><div class="kicker">PARCOURS PRATIQUE</div><div class="progress-text"><span id="progress-label">0 / 10 étapes</span><span id="progress-percent">0%</span></div><div class="progress-rail"><div id="progress-bar"></div></div></div><nav id="steps" aria-label="Étapes du TP"></nav><div class="sidebar-foot"><span class="statusdot"></span>Laboratoire Akamai<small>Déploiement initial vérifié. Variante Let’s Encrypt à valider.</small></div></aside>
+<main id="main" tabindex="-1"><div id="step-content"></div><footer class="step-footer"><button id="prev" class="secondary">← Précédent</button><span id="step-index"></span><button id="next" class="primary">Suivant →</button></footer></main>
+</div>
+<dialog id="file-dialog"><div class="dialog-head"><div><small>CODE SOURCE PUBLIC</small><h2 id="dialog-title">Fichier</h2></div><button id="close-file" class="iconbutton" aria-label="Fermer le fichier">×</button></div><div id="dialog-body"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
